@@ -47,6 +47,10 @@ optimization:
   max_epoch: 100
   max_update: 32000000 #320000
   lr: [0.00005]
+  # Clip gradients and warm up the LR: without them the first updates (gnorm ~350, fp16 overflows)
+  # can saturate the output and stall fine-tuning. Released WCR v1 models used clip_norm=0 and
+  # warmup_updates=0; override both to 0 to reproduce them exactly.
+  clip_norm: 1.0
 
 optimizer:
   _name: adam
@@ -55,7 +59,7 @@ optimizer:
 
 lr_scheduler:
   _name: fixed
-  warmup_updates: 0
+  warmup_updates: 500
 
 model:
   _name: ecg_transformer_classifier
