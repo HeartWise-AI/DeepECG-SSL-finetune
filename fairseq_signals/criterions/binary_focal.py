@@ -82,8 +82,12 @@ class BinaryFocalCriterion(BaseCriterion):
 
         probs = torch.sigmoid(logits)
         target = target.float()
-        
-        bce_loss = F.binary_cross_entropy(probs, target, reduction='none')
+
+        # BCE from the logits, not from sigmoid(logits): once |logit| > ~100 the sigmoid is exactly
+        # 0 or 1, F.binary_cross_entropy clamps log(0) to -100 and the gradient becomes exactly 0,
+        # so training stalls (gnorm 0, loss 0.25*100/ln2 = 36 under fp16 fine-tuning). Same loss
+        # value wherever the sigmoid is not saturated.
+        bce_loss = F.binary_cross_entropy_with_logits(logits, target, reduction='none')
 
 
         # Calculate the modulating factor (1 - p_t)^gamma
