@@ -131,3 +131,9 @@ CUDA_VISIBLE_DEVICES=[device_num] fairseq-hydra-save common.fp16=[use_fp16] \
 - Dataset can be NPY (`+task.npy_dataset=true`) or DataFrame (`+task.df_dataset=true`) format
 - Checkpoints saved to `outputs/[date]/[time]/checkpoints/`
 - For binary classification, set `model.num_labels=1`
+
+## HeartWise lab rules and skills
+
+Read and follow AGENTS.md (managed HeartWise rules and Notion skills, including `heartwise-dataset-update`):
+
+@AGENTS.md
