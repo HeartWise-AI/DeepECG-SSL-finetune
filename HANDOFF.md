@@ -100,3 +100,65 @@ from infer_wcrv2_aux import load, predict
 m = load("/media/data1/models/DeepECG-SSL/DeepECG_SSL_WCRv2_AFib_v2", device="cuda:0")
 probs = predict(m, ecg_mV, age_years, sex_male)   # ecg_mV: (N, 12, 2500) or (N, 2500, 12), 250 Hz; columns = m["labels"]
 ```
+
+## wcr_afib_5y seed replicates (JACC: Advances JADV111826, R2.7). Done; session paused 2026-12-13
+
+**State: finished.** No jobs are running and no branches are open.
+
+**Why:** the reviewer (R2.7) asked for a benchmark of how much predictions vary from training randomness alone. On Dec 9, Abdulla Shahid (Broad) asked for seed copies of the released WCR v1 model `heartwise/wcr_afib_5y`.
+
+**What was done**
+- **Bug found and fixed (PR #11, merged as `c22fe00`).** `binary_focal` computed BCE on `sigmoid(logits)`.
+  - Saturated logits then gave exactly zero gradient, so training stalled: gnorm 0, loss 36 = 0.25*100/ln2.
+  - The released 2024 run (`achilsowa/.../outputs/2024-10-17/18-33-35`) stalled from update 25 to about 425, escaped by chance, and collapsed again from epoch 5.
+  - With the released recipe, 5 of 6 retrains stalled. The BCE now uses `binary_cross_entropy_with_logits`; the loss value is unchanged when not saturated.
+- **New config defaults (PR #12, merged as `e8413e6`).** The WCR v1 configs (`diagnosis`, `_acs`, `_afib`, `_bp`, `_fevg`) now use `clip_norm 1.0` and `warmup_updates 500`.
+  - To reproduce the released models, override both to 0.
+  - No full-epoch comparison against #11 alone has been run yet (open item).
+- **Second failure mode, not fixed.** Some seeds collapse to a constant predictor (valid AUROC about 0.50) with healthy gradients: seed 2 (every epoch), seed 6 (epoch 2), seed 3 (epoch 4), and the released run (epoch 5).
+  - The good copies peak at epoch 1 or 2.
+  - The clip/warmup defaults in #12 are the intended remedy, but they are not yet validated over a full run.
+- **Replicates kept:** seeds 3, 4 and 5. Each uses the released recipe plus #11, best checkpoint by valid loss, 4 or 2 epochs. Seeds 2 and 6 were dropped.
+
+**Results on the MHI test set** (132,050 ECGs, 15,533 positives; patient-bootstrap 95% CI):
+
+| Model | AUROC | AUPRC |
+|---|---|---|
+| Released | 0.742 (0.731-0.751) | 0.316 |
+| Seed 3 | 0.745 (0.733-0.753) | 0.313 |
+| Seed 4 | 0.742 (0.731-0.751) | 0.304 |
+| Seed 5 | 0.743 (0.731-0.751) | 0.305 |
+| Mean of seeds 3-5 | 0.753 (0.742-0.762) | 0.327 |
+
+Pairwise agreement across the 4 models (6 pairs):
+- Spearman 0.81-0.88.
+- Tertile kappa: 0.63-0.70 linear, 0.73-0.79 quadratic.
+- 26-32% of ECGs change tertile.
+
+For comparison, the paper's three cross-site models have Spearman 0.52-0.65, weighted kappa 0.45-0.56, and 43-49% of patients change tertile.
+
+**Where things are**
+- **Weights:**
+  - NAS: `/media/data1/models/DeepECG-SSL/wcr_afib_5y_seeds/` (with SHA256SUMS and README).
+  - Hugging Face: `heartwise/wcr_afib_5y_seeds`, **public** at Robert's request (Dec 10), matching the public `wcr_afib_5y`.
+- **Notion:** [Models card](https://app.notion.com/p/4350855e87b681538b86c7968c555d7e) and [handoff page](https://app.notion.com/p/4350855e87b68133b99adc3b539036d2) under DeepECG Home.
+- **Scripts:** `scripts/afib_seeds/` (train, infer, analyze).
+- **Run outputs and logs:** `/volume/afib_seeds_fixed/` (seed2-6, eval/, hf/) and `/volume/afib_seed_fixcheck/` (diagnostic runs) on container 62875bac5686.
+- **Email:** Robert sent the replies to Abdulla (Shaan Khurshid, Alexis Nolin-Lapalme and Achille Sowa in cc) on Dec 10 and 11, in Gmail thread "JADV111826-3342-T: ECG-SSL questions". They covered:
+  - the weights and results;
+  - MIMIC-IV-ECG v1.0 used for pretraining;
+  - the linear kappa;
+  - per Robert, no mention of the seed collapses or of the same-day AF cases.
+
+**Facts checked along the way**
+- The fine-tuning cohort is in sinus rhythm on all 669,792 ECGs. No ECG is after the first AF diagnosis.
+- 14,784 ECGs (2,889 in test) have their first AF diagnosis on the ECG date. All of these are positives.
+- Robert decided (Dec 10) not to change the methodology or the manuscript wording for this.
+
+**Open items for the next agent**
+1. Wait for Abdulla's results on UK Biobank and BIDMC with the seeds. The paper comparison should use those, not the MHI numbers above.
+2. Run a full-epoch comparison of #11 alone versus #11 plus #12 (clip/warmup), counting how many seeds collapse.
+3. Disk cleanup, after Robert's OK: about 8 GB on `/volume` (98% full).
+   - dropped seeds 2 and 6: `/volume/afib_seeds_fixed/seed{2,6}`;
+   - diagnostic runs: `/volume/afib_seed_fixcheck`;
+   - merged worktrees: `/volume/wt/focal-fix`, `/volume/wt/ft-stability`.
