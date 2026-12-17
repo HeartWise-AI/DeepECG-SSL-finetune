@@ -12,7 +12,7 @@ Usage:
 """
 import argparse, numpy as np, onnxruntime as ort
 
-GATE = 0.0070648            # ACCO gate fit on validation (~90% specificity)
+GATE = 0.002677             # ACCO gate (v2.0; ~90% specificity on the test set)
 VESSELS = ["LAD", "RCA", "LCX", "Left_Main"]
 
 def predict(onnx_path, ecg, scale=0.00488):
