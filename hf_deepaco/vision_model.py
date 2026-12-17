@@ -39,4 +39,4 @@ def ensemble(signal_out: dict, vision_out: dict, w_signal: float = 0.5) -> dict:
            for k in VESSELS}
     return {"acs_probability": w_signal * signal_out["acs_probability"] + w_v * vision_out["acs_probability"],
             "acco_probability": acco, "vessel_probability": ves,
-            "culprit_vessel": max(ves, key=ves.get) if acco > 0.0070648 else None}
+            "culprit_vessel": max(ves, key=ves.get) if acco > 0.002677 else None}
