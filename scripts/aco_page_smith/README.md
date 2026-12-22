@@ -25,3 +25,23 @@ Kept checkpoint: best mean of blog-validation AUROC and MHI-validation AUROC on 
 - Conflicting-label ECGs stay in the primary test result; a second row leaves them out.
 - v2.0 was already scored on all 700 blog ECGs (0.63) before this split existed. No threshold, arm or step count was chosen from per-split results.
 - Blog labels are not reviewed by a cardiologist. The blog is CC BY-NC 4.0: weights trained on it are for research only.
+
+## Results (2026-12-22, test split read once)
+ACO AUROC [95% CI], 263 blog test cases, 175 with occlusion, mean of 3 seeds:
+
+| Model | Blog test | Minus v2.0 | MHI val, 10 s | MHI val, page | MHI val hard cases, page |
+|---|---|---|---|---|---|
+| v2.0 (start) | 0.62 [0.55, 0.69] | | 0.887 | 0.842 | 0.62 |
+| `mhi` | 0.67 [0.60, 0.73] | +0.05 [-0.02, 0.11] | 0.885 | 0.884 | 0.77 |
+| **`both`** | **0.81 [0.75, 0.86]** | **+0.19 [0.12, 0.25]** | 0.886 | 0.886 | 0.80 |
+| `smith` | 0.85 [0.80, 0.89] | +0.22 [0.15, 0.29] | 0.862 | 0.744 | 0.70 |
+
+Hard cases: occlusions without ST elevation against look-alikes with it (n = 425). MHI val was also used to keep checkpoints.
+Sensitivity at 80% specificity on the blog test (cut-off set on the same cases): 0.38 for v2.0, 0.71 for `both`.
+
+Shortcut check (exploratory, `shortcut_check.py`): missing-signal pattern alone 0.50-0.52, image size, colour and layout 0.65-0.66, post year 0.50-0.60.
+
+Limits
+- The test comes from the same blog as the training data, so part of the gain may be the blog's way of choosing cases. It is not an external test any more.
+- Labels are not reviewed by a cardiologist. The MHI test split was not read.
+- Weights are research only (blog licence CC BY-NC 4.0) and are not in this repository.
