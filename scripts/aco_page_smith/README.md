@@ -57,3 +57,16 @@ Same 263 blog cases, paired by case. No image model saw the blog in training.
 
 Signal model trained on MHI only minus mix50: +0.10 [0.02, 0.17]. On MHI validation the order reverses: DeepECG-CLIP fine-tuned 0.91, `both` 0.89 (page-cut true signal), difference -0.02 [-0.05, 0.00].
 Check: the probe gives 0.483 on all 700 cases, published 0.48.
+
+## Look-alikes added to training (2026-12-22, `build_lookalikes.py`, `compare_look.py`)
+1,940 MHI ECGs from the 24 h before an angiogram: LBBB, paced, myocarditis, pericarditis, Takotsubo. Occlusion ECGs count only if they are the last one in those 24 h.
+Arms `mhi_look` and `both_look`; control `mhi_ctrl` (old data, blog never used). Each look-alike is scored only by a run that never saw that patient.
+Success rule, set before the runs: fewer false alarms on myocarditis, pericarditis and Takotsubo, AUROC not more than 0.01 lower. **Not met.**
+
+| MHI validation, page | `mhi_ctrl` | `mhi_look` | Difference |
+|---|---|---|---|
+| False alarms, 182 look-alikes | 27.3% | 24.2% | -3.1 points [-8.4, 2.2] |
+| AUROC, clean labels | 0.925 | 0.922 | -0.003 [-0.012, 0.005] |
+| AUROC, hard cases, clean labels | 0.808 | 0.819 | +0.011 [-0.009, 0.031] |
+
+The diagnoses come from a word search of reports and are not reviewed by a cardiologist.
