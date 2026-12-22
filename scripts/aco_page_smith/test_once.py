@@ -58,10 +58,22 @@ if __name__ == "__main__":
         for n, i in zip(w, q):
             d[f"{a}|{os.path.basename(os.path.dirname(n))}"] = np.where(failed, 0, i[0])
         m = [np.mean([i[k] for i in q], 0) for k in (1, 2)]
-        hard = {"all": np.ones(len(mv), bool), "ACO without ST elevation vs look-alikes": np.where(mv.ACS == 1, mv.ste == 0, mv.ste == 1)}
+        hard = {
+            "all": np.ones(len(mv), bool),
+            "ACO without ST elevation vs look-alikes": np.where(mv.ACS == 1, mv.ste == 0, mv.ste == 1),
+        }
         for n, k in hard.items():
             y = mv.ACS.to_numpy()[k]
-            h.append(dict(model=a, mhi_val=n, n=len(y), aco=int(y.sum()), full_10s=roc_auc_score(y, m[0][k]), page=roc_auc_score(y, m[1][k])))
+            h.append(
+                dict(
+                    model=a,
+                    mhi_val=n,
+                    n=len(y),
+                    aco=int(y.sum()),
+                    full_10s=roc_auc_score(y, m[0][k]),
+                    page=roc_auc_score(y, m[1][k]),
+                )
+            )
         d["p_" + a] = p[a]
     d["failed"] = failed
     d.to_csv(out + "/predictions.csv", index=False)

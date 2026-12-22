@@ -51,14 +51,25 @@ if __name__ == "__main__":
     o = []
     for m in MODELS:
         p = d["p_" + m].to_numpy()
-        cuts = {"MHI validation, page-cut": youden(z["y_mhi"], z["mhi_" + m]), "blog validation": youden(z["y_blog"], z["blog_" + m])}
+        cuts = {
+            "MHI validation, page-cut": youden(z["y_mhi"], z["mhi_" + m]),
+            "blog validation": youden(z["y_blog"], z["blog_" + m]),
+        }
         if m == "v2.0":
             cuts["published (MHI validation, 10 s)"] = 0.0067
         for n, c in cuts.items():
             r, k = stats(y, p, c)
             b = np.percentile([stats(y[j], p[j], c)[0] for j in B], [2.5, 97.5], axis=0)
-            e = dict(model=m, cutoff_from=n, cutoff=round(c, 4), auroc=round(roc_auc_score(y, p), 3), auprc=round(average_precision_score(y, p), 3))
-            e.update({s: f"{v:.3f} [{lo:.3f}, {hi:.3f}]" for s, v, lo, hi in zip(("sens", "spec", "ppv", "npv"), r, *b)})
+            e = dict(
+                model=m,
+                cutoff_from=n,
+                cutoff=round(c, 4),
+                auroc=round(roc_auc_score(y, p), 3),
+                auprc=round(average_precision_score(y, p), 3),
+            )
+            e.update(
+                {s: f"{v:.3f} [{lo:.3f}, {hi:.3f}]" for s, v, lo, hi in zip(("sens", "spec", "ppv", "npv"), r, *b)}
+            )
             o.append({**e, "tp_fp_fn_tn": "/".join(map(str, k))})
     o = pd.DataFrame(o)
     o.to_csv(out + "/operating_points.csv", index=False)

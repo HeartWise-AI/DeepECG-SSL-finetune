@@ -45,3 +45,15 @@ Limits
 - The test comes from the same blog as the training data, so part of the gain may be the blog's way of choosing cases. It is not an external test any more.
 - Labels are not reviewed by a cardiologist. The MHI test split was not read.
 - Weights are research only (blog licence CC BY-NC 4.0) and are not in this repository.
+
+## Against the image models (2026-12-22, `score_images.py`, `compare_models.py blog`)
+Same 263 blog cases, paired by case. No image model saw the blog in training.
+
+| Image model | Blog test AUROC |
+|---|---|
+| Ram's DINOv3 (mix50) | 0.57 [0.50, 0.64] |
+| DeepECG-CLIP, probe (Shreya) | 0.46 [0.39, 0.54] |
+| DeepECG-CLIP, 20% fine-tuned | 0.55 [0.48, 0.63] |
+
+Signal model trained on MHI only minus mix50: +0.10 [0.02, 0.17]. On MHI validation the order reverses: DeepECG-CLIP fine-tuned 0.91, `both` 0.89 (page-cut true signal), difference -0.02 [-0.05, 0.00].
+Check: the probe gives 0.483 on all 700 cases, published 0.48.
