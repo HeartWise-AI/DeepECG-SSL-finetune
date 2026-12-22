@@ -1,6 +1,6 @@
 """Signal-model scores on MHI validation: true 10 s, true signal cut to a 3x4 page, and digitized pages if DIGITIZED is given.
 
-Usage: signal_val.py RUNS OUT.npz [DIGITIZED.npz with keys = row number]
+Usage: signal_val.py RUNS OUT.npz [DIGITIZED.npy or .npz, keys = row number]
 """
 
 import sys
@@ -17,8 +17,9 @@ if __name__ == "__main__":
     k["page"] = np.stack([train.pc.finish(x, cut) for x in k["full"]])
     z = dict(y=d.ACS.to_numpy())
     if len(sys.argv) > 3:
-        q = np.load(sys.argv[3])
-        k["digitized"] = np.stack([train.pc.from_digitizer(q[str(i)]) for i in range(len(d))])
+        q = np.load(sys.argv[3], mmap_mode="r")  # .npy (row = row number) or .npz
+        rows = range(len(d)) if isinstance(q, np.ndarray) else [str(i) for i in range(len(d))]
+        k["digitized"] = np.stack([train.pc.from_digitizer(q[i]) for i in rows])
         z["failed"] = ((k["digitized"] != 0).sum(2) >= 50).sum(1) < 6
     for m in ("v2.0", "mhi", "both", "smith"):
         w = [train.M + "acs_3head/best_model.pt"] if m == "v2.0" else [f"{runs}/{m}_s{s}/best.pt" for s in range(3)]
