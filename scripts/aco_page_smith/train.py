@@ -23,6 +23,7 @@ BS, LR = 96, 2e-5
 STEPS, EVERY = int(os.environ.get("STEPS", 3000)), int(os.environ.get("EVERY", 250))
 CACHE, SMITH = os.environ.get("CACHE", ""), os.environ.get("SMITH", "")
 M = os.environ.get("MODELS", "/media/data1/models/DeepECG-SSL") + "/"
+M_NAS = "/media/data1/models/DeepECG-SSL/"
 VES = ["LAD", "RCA", "LCX", "Left_Main"]
 SHARE = (0.20, 0.20, 0.20, 0.40)  # ACO without ST elevation, other ACO, look-alike with ST elevation, other no-ACO
 
@@ -47,14 +48,14 @@ class ThreeHead(nn.Module):
 def build(weights=M + "acs_3head/best_model.pt"):
     from fairseq_signals.utils import checkpoint_utils
 
-    b = checkpoint_utils.load_model_and_task(M + "wcr-v2/deepecg-ssl-v2-amp-preserved-ft77-best.pt")[0]
+    # the encoder file named in this checkpoint is gone; all weights are replaced by v2.0 below
+    f = M + "wcr-v2/deepecg-ssl-v2-amp-preserved-ft77-best.pt"
+    b = checkpoint_utils.load_model_and_task(f, arg_overrides={"no_pretrained_weights": True})[0]
     b = b[0] if isinstance(b, list) else b
     b.num_updates = 10**9
+    b.proj = nn.Linear(768, 1)  # not used by the three heads; same shape as in v2.0
     net = ThreeHead(b)
-    s = torch.load(weights, map_location="cpu", weights_only=False)["model_state_dict"]
-    miss, extra = net.load_state_dict(s, strict=False)
-    print("weights not in checkpoint:", miss, "unexpected:", extra, flush=True)
-    assert not extra and all(k.startswith("base.proj") for k in miss)
+    net.load_state_dict(torch.load(weights, map_location="cpu", weights_only=False)["model_state_dict"], strict=True)
     return net.cuda()
 
 
